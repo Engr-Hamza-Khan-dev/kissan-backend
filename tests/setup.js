@@ -17,7 +17,7 @@ module.exports.closeTestDB = async () => {
 
 module.exports.clearTestDB = async () => {
   const collections = mongoose.connection.collections;
-  for (const key of Object.keys(collections)) {
-    await collections[key].deleteMany({});
-  }
+  await Promise.all(
+    Object.values(collections).map((collection) => collection.deleteMany({}))
+  );
 };

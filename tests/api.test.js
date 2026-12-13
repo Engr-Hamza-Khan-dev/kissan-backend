@@ -27,6 +27,9 @@ describe('Khaity Backend Integration Tests', () => {
 
   beforeEach(async () => {
     await clearTestDB();
+    await Admin.deleteMany({});
+    await Category.deleteMany({});
+    await Product.deleteMany({});
 
     const hashedPassword = await hashPassword('admin123');
     await Admin.create({
