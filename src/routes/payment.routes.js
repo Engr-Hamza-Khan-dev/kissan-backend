@@ -8,6 +8,10 @@ const { authMiddleware } = require('../middleware/auth');
 router.post('/webhook/jazzcash', paymentController.jazzCashWebhook);
 router.post('/webhook/easypaisa', paymentController.easyPaisaWebhook);
 router.post('/webhook/stripe', paymentController.stripeWebhook);
+router.post('/webhook/safepay', paymentController.safepayWebhook);
+
+// Public checkout initiation (guest & customer orders)
+router.post('/safepay/initiate', paymentController.initiateSafepayPayment);
 
 // ============ PROTECTED ROUTES (Requires auth) ============
 

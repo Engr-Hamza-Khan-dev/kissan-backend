@@ -14,7 +14,7 @@ const paymentSchema = new mongoose.Schema({
   },
   paymentMethod: {
     type: String,
-    enum: ['COD', 'ONLINE_PAYMENT', 'BANK_TRANSFER', 'WALLET'],
+    enum: ['COD', 'ONLINE_PAYMENT', 'BANK_TRANSFER', 'WALLET', 'SAFEPAY'],
     required: true
   },
   paymentGateway: String,

@@ -56,43 +56,73 @@ const seedDatabase = async () => {
     const products = await Product.insertMany([
       {
         name: 'Premium Dairy Feed',
-        description: 'High-quality dairy cattle feed',
+        description: 'High-quality dairy cattle feed formulated for optimal milk yield and herd nutrition.',
         price: 2450,
         categoryId: categories[1]._id,
         stock: 100,
-        totalSales: 524
+        totalSales: 524,
+        images: [
+          {
+            url: 'https://images.unsplash.com/photo-1500595046743-cd271d694d30?auto=format&fit=crop&w=800&q=80',
+            publicId: 'seed/premium-dairy-feed'
+          }
+        ]
       },
       {
         name: 'Veterinary Kit',
-        description: 'Complete veterinary care kit',
+        description: 'Complete veterinary care kit for routine livestock health checks and first aid.',
         price: 2400,
         categoryId: categories[2]._id,
         stock: 50,
-        totalSales: 412
+        totalSales: 412,
+        images: [
+          {
+            url: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=800&q=80',
+            publicId: 'seed/veterinary-kit'
+          }
+        ]
       },
       {
         name: 'Cattle Supplements',
-        description: 'Essential cattle supplements',
+        description: 'Essential mineral and vitamin supplements for cattle immunity and growth.',
         price: 890,
         categoryId: categories[1]._id,
         stock: 150,
-        totalSales: 389
+        totalSales: 389,
+        images: [
+          {
+            url: 'https://images.unsplash.com/photo-1516467508483-a7212febe31a?auto=format&fit=crop&w=800&q=80',
+            publicId: 'seed/cattle-supplements'
+          }
+        ]
       },
       {
         name: 'Animal Housing',
-        description: 'Modern animal housing solutions',
+        description: 'Modern ventilated animal housing and shelter equipment for livestock farms.',
         price: 3500,
         categoryId: categories[3]._id,
         stock: 20,
-        totalSales: 267
+        totalSales: 267,
+        images: [
+          {
+            url: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80',
+            publicId: 'seed/animal-housing'
+          }
+        ]
       },
       {
         name: 'Jersey Dairy Cow',
-        description: 'Premium Jersey dairy cattle',
+        description: 'Healthy, vaccinated Jersey dairy cattle with high butterfat milk production.',
         price: 5000,
         categoryId: categories[0]._id,
         stock: 10,
-        totalSales: 45
+        totalSales: 45,
+        images: [
+          {
+            url: 'https://images.unsplash.com/photo-1546445317-29f4545e9d53?auto=format&fit=crop&w=800&q=80',
+            publicId: 'seed/jersey-dairy-cow'
+          }
+        ]
       }
     ]);
     console.log('✅ Products created');

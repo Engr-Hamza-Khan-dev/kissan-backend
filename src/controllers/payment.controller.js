@@ -226,3 +226,26 @@ exports.getPaymentById = async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 };
+
+exports.initiateSafepayPayment = async (req, res) => {
+  try {
+    const { orderId } = req.body;
+    if (!orderId) {
+      return res.status(400).json({ error: 'orderId is required' });
+    }
+    const result = await paymentService.initiateSafepayPayment(orderId);
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.safepayWebhook = async (req, res) => {
+  try {
+    const signature = req.headers['x-sfpy-signature'];
+    const result = await paymentService.handleSafepayWebhook(req.body, signature);
+    res.json(result);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+};

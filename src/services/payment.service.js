@@ -423,3 +423,103 @@ exports.getPaymentStatus = async (orderId) => {
     throw new Error(`Status Check Error: ${error.message}`);
   }
 };
+
+// ============ SAFEPAY PAYMENT ============
+const crypto = require('crypto');
+
+exports.initiateSafepayPayment = async (orderId) => {
+  const order = await Order.findById(orderId);
+  if (!order) {
+    throw new Error('Order not found');
+  }
+
+  const baseUrl = process.env.SAFEPAY_BASE_URL || 'https://sandbox.api.getsafepay.com';
+  const apiKey = process.env.SAFEPAY_API_KEY;
+  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+
+  if (!apiKey) {
+    throw new Error('SAFEPAY_API_KEY is not configured');
+  }
+
+  const initRes = await fetch(`${baseUrl}/order/v1/init`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      client: apiKey,
+      amount: Math.round(order.totalAmount),
+      currency: 'PKR',
+      environment: baseUrl.includes('sandbox') ? 'sandbox' : 'production',
+    }),
+  });
+
+  const initData = await initRes.json();
+  const tracker = initData?.data?.token;
+  if (!initRes.ok || !tracker) {
+    throw new Error(initData?.status?.errors?.join(', ') || 'Failed to initialize Safepay order');
+  }
+
+  const payment = await Payment.create({
+    orderId: order._id,
+    amount: order.totalAmount,
+    paymentMethod: 'SAFEPAY',
+    status: 'PENDING',
+    transactionId: tracker,
+    notes: 'Safepay checkout initiated',
+  });
+
+  const environment = baseUrl.includes('sandbox') ? 'sandbox' : 'production';
+  const redirectUrl = encodeURIComponent(
+    `${frontendUrl}/order-confirmation/${order.orderNumber}`
+  );
+  const cancelUrl = encodeURIComponent(`${frontendUrl}/checkout`);
+  const checkoutUrl = `${baseUrl}/checkout/pay?beacon=${tracker}&env=${environment}&source=custom&order_id=${order._id}&redirect_url=${redirectUrl}&cancel_url=${cancelUrl}`;
+
+  return {
+    success: true,
+    payment,
+    tracker,
+    checkoutUrl,
+  };
+};
+
+exports.handleSafepayWebhook = async (payload, signature) => {
+  const webhookSecret = process.env.SAFEPAY_WEBHOOK_SECRET;
+  if (webhookSecret && signature) {
+    const expected = crypto
+      .createHmac('sha256', webhookSecret)
+      .update(JSON.stringify(payload))
+      .digest('hex');
+    if (expected !== signature) {
+      throw new Error('Invalid Safepay webhook signature');
+    }
+  }
+
+  const eventType = payload?.type;
+  const tracker = payload?.data?.tracker || payload?.data?.token;
+  if (!tracker) {
+    return { received: true };
+  }
+
+  const payment = await Payment.findOne({ transactionId: tracker });
+  if (!payment) {
+    return { received: true };
+  }
+
+  if (eventType === 'payment.succeeded' && payment.status !== 'SUCCESS') {
+    payment.status = 'SUCCESS';
+    payment.paymentDate = new Date();
+    payment.notes = 'Paid via Safepay';
+    await payment.save();
+
+    await Order.findByIdAndUpdate(payment.orderId, {
+      paymentStatus: 'PAID',
+      paymentMethod: 'SAFEPAY',
+    });
+  } else if (eventType === 'payment.failed' && payment.status !== 'SUCCESS') {
+    payment.status = 'FAILED';
+    payment.notes = 'Safepay payment failed';
+    await payment.save();
+  }
+
+  return { received: true };
+};

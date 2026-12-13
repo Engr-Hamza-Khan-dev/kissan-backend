@@ -61,5 +61,9 @@ const productSchema = new mongoose.Schema({
   }
 });
 
+// Indexes for full-text search and filtered catalog queries
+productSchema.index({ name: 'text', description: 'text' });
+productSchema.index({ isActive: 1, categoryId: 1, price: 1 });
+
 module.exports = mongoose.model('Product', productSchema);
 

@@ -36,34 +36,69 @@ exports.createProduct = async (req, res) => {
 // Get all products
 exports.getAllProducts = async (req, res) => {
   try {
-    const { categoryId, page = 1, limit = 10, search } = req.query;
-    const skip = (page - 1) * limit;
+    const {
+      categoryId,
+      page = 1,
+      limit = 12,
+      search,
+      minPrice,
+      maxPrice,
+      inStock,
+      minRating,
+      sortBy = 'newest',
+    } = req.query;
 
-    const filter = {};
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 12));
+    const skip = (pageNum - 1) * limitNum;
+
+    const filter = { isActive: true };
     if (categoryId) filter.categoryId = categoryId;
-    if (search) {
+    if (minPrice !== undefined || maxPrice !== undefined) {
+      filter.price = {};
+      if (minPrice !== undefined && minPrice !== '') filter.price.$gte = Number(minPrice);
+      if (maxPrice !== undefined && maxPrice !== '') filter.price.$lte = Number(maxPrice);
+    }
+    if (inStock === 'true') filter.stock = { $gt: 0 };
+    else if (inStock === 'false') filter.stock = 0;
+    if (minRating !== undefined && minRating !== '') {
+      filter.rating = { $gte: Number(minRating) };
+    }
+    if (search && search.trim()) {
+      const q = search.trim();
       filter.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } }
+        { name: { $regex: q, $options: 'i' } },
+        { description: { $regex: q, $options: 'i' } }
       ];
     }
 
-    const products = await Product.find(filter)
-      .populate('categoryId', 'name')
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(parseInt(limit));
+    const sortMap = {
+      'price-low': { price: 1 },
+      'price-high': { price: -1 },
+      rating: { rating: -1 },
+      featured: { totalSales: -1, createdAt: -1 },
+      newest: { createdAt: -1 },
+    };
+    const sort = sortMap[sortBy] || { createdAt: -1 };
 
-    const total = await Product.countDocuments(filter);
+    const [products, total] = await Promise.all([
+      Product.find(filter)
+        .populate('categoryId', 'name')
+        .sort(sort)
+        .skip(skip)
+        .limit(limitNum),
+      Product.countDocuments(filter),
+    ]);
 
     res.json({
       success: true,
       products,
       pagination: {
+        page: pageNum,
+        limit: limitNum,
         total,
-        page: parseInt(page),
-        pages: Math.ceil(total / limit)
-      }
+        pages: Math.ceil(total / limitNum),
+      },
     });
   } catch (error) {
     res.status(500).json({ error: error.message });

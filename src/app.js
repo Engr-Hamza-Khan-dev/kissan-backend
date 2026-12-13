@@ -5,9 +5,11 @@ require('dotenv').config();
 
 const app = express();
 
-// Connect to database
-const connectDB = require('./config/database');
-connectDB();
+// Connect to database (skip in test environment; tests manage in-memory DB)
+if (process.env.NODE_ENV !== 'test') {
+  const connectDB = require('./config/database');
+  connectDB();
+}
 
 // Middleware
 app.use(cors({
@@ -52,6 +54,8 @@ const categoryRoutes = require('./routes/category.routes');
 const customerRoutes = require('./routes/customer.routes');
 const notificationRoutes = require('./routes/notification.routes');
 const uploadRoutes = require('./routes/upload.routes');
+const reviewRoutes = require('./routes/review.routes');
+const vendorRoutes = require('./routes/vendor.routes');
 
 // API Routes
 app.use('/api/auth', authRoutes);
@@ -63,6 +67,8 @@ app.use('/api/categories', categoryRoutes);
 app.use('/api/customers', customerRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/upload', uploadRoutes);
+app.use('/api/reviews', reviewRoutes);
+app.use('/api/vendors', vendorRoutes);
 
 // Health check
 app.get('/health', (req, res) => {
